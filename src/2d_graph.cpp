@@ -28,8 +28,13 @@
 /*
   2D Graphics library
 */
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
+#include "sdl3_window_compat.h"
 
 #include <math.h>
 
@@ -47,7 +52,7 @@
  */
 Uint32 getpixel(SDL_Surface *surf, int x, int y)
 {
-    int bpp = surf->format->BytesPerPixel;
+    int bpp = SDL_BYTESPERPIXEL(surf->format);
     /* Here p is the address to the pixel we want to retrieve */
     Uint8 *p = (Uint8 *)surf->pixels + y * surf->pitch + x * bpp;
 
@@ -75,7 +80,7 @@ Uint32 getpixel(SDL_Surface *surf, int x, int y)
 bool getpixel(SDL_Surface *p_surf, int x, int y, RGB *p_color)
 {
   Uint8 r,g,b;
-  SDL_GetRGB(getpixel(p_surf, x, y), p_surf->format, &r, &g, &b);
+  SDL_GetRGB(getpixel(p_surf, x, y), SDL_GetPixelFormatDetails(p_surf->format), SDL_GetSurfacePalette(p_surf), &r, &g, &b);
   RGB key = sprite::color_key_get();
   if(r != key.r || g != key.g || b != key.b) {
     // it's not a transparent color - return it
@@ -93,7 +98,7 @@ bool getpixel(SDL_Surface *p_surf, int x, int y, RGB *p_color)
  */
 void putpixel(SDL_Surface *surf, int x, int y, Uint32 pixel)
 {
-    int bpp = surf->format->BytesPerPixel;
+    int bpp = SDL_BYTESPERPIXEL(surf->format);
     /* Here p is the address to the pixel we want to set */
     Uint8 *p = (Uint8 *)surf->pixels + y * surf->pitch + x * bpp;
 
@@ -136,7 +141,7 @@ bool putpixel(SDL_Surface *p_surf, int x, int y, RGB color)
   g = color.g;
   b = color.b;
 
-  putpixel(p_surf, x, y, SDL_MapRGB(p_surf->format, r, g, b));
+  putpixel(p_surf, x, y, SDL_MapSurfaceRGB(p_surf, r, g, b));
   return(TRUE);
 }
 
@@ -181,9 +186,9 @@ void surface::load(char *p_file)
   SDL_Surface *p_tmp = IMG_Load(file);
   if(p_tmp)
   {
-    p_surf = SDL_ConvertSurfaceFormat(p_tmp, SDL_PIXELFORMAT_RGB888, 0);
+    p_surf = SDL_ConvertSurface(p_tmp, SDL_PIXELFORMAT_XRGB8888);
     assert(p_surf);
-    SDL_FreeSurface(p_tmp);
+    SDL_DestroySurface(p_tmp);
   }
   else {
     bprintf("Unable to load %s",file);
@@ -197,8 +202,7 @@ void surface::create(tpos width, tpos height, bool display_format)
 {
   assert(!p_surf);
 
-  p_surf = SDL_CreateRGBSurface(0, width, height, 32,
-                                0x00FF0000, 0x0000FF00, 0x000000FF, 0);
+  p_surf = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_XRGB8888);
   if(!p_surf) {
     berror("Unable to create surface! (%dx%d)", width, height);
   }
@@ -211,25 +215,19 @@ void surface::copy(class surface *p_src, RECT *p_src_rect)
 {
   assert(p_src->p_surf);
   if(p_surf) {
-    SDL_FreeSurface(p_surf);
+    SDL_DestroySurface(p_surf);
     p_surf = NULL;
   }  
 
   if(p_src_rect) {
-    SDL_PixelFormat *p_format = p_src->p_surf->format;
-    p_surf = SDL_CreateRGBSurface(0, p_src_rect->w, p_src_rect->h,
-                                  p_format->BitsPerPixel,
-                                  p_format->Rmask,
-                                  p_format->Gmask,
-                                  p_format->Bmask,
-                                  p_format->Amask);
+    p_surf = SDL_CreateSurface(p_src_rect->w, p_src_rect->h, p_src->p_surf->format);
     if(!p_surf) {
       berror("Unable to create surface! (%dx%d)", p_src_rect->w, p_src_rect->h);
     }
     SDL_BlitSurface(p_src->p_surf, p_src_rect, p_surf, NULL);
   }
   else {
-    p_surf = SDL_ConvertSurface(p_src->p_surf, p_src->p_surf->format, 0);
+    p_surf = SDL_ConvertSurface(p_src->p_surf, p_src->p_surf->format);
   }
   assert(p_surf);
 
@@ -241,7 +239,7 @@ void surface::free(void)
   assert(used == 0);
 
   if(p_surf) {
-    SDL_FreeSurface(p_surf);
+    SDL_DestroySurface(p_surf);
     p_surf = NULL;
   }
 }
@@ -300,28 +298,30 @@ surface::~surface(void)
 void surface::ckey_set(trgbcomp r, trgbcomp g, trgbcomp b)
 {
   assert(p_surf);
-  int ret = SDL_SetColorKey(p_surf, SDL_TRUE, SDL_MapRGB(p_surf->format, r, g, b));
-  assert(ret != -1);
+  int ret = SDL_SetSurfaceColorKey(p_surf, true, SDL_MapSurfaceRGB(p_surf, r, g, b));
+  assert(ret);
+  (void)ret;
 }
 
 void surface::ckey_set(tcolor color)
 {
   assert(p_surf);
-  int ret = SDL_SetColorKey(p_surf, SDL_TRUE, color);
-  assert(ret != -1);
+  int ret = SDL_SetSurfaceColorKey(p_surf, true, color);
+  assert(ret);
+  (void)ret;
 }
 
 void surface::fill(tcolor color)
 { 
   assert(p_surf);
-  SDL_FillRect(p_surf, NULL, color);
+  SDL_FillSurfaceRect(p_surf, NULL, color);
 }
 
 void surface::fill(tpos x, tpos y, tpos dx, tpos dy, tcolor color)
 { 
   assert(p_surf);
   SDL_Rect rec = { x, y, dx, dy };
-  SDL_FillRect(p_surf, &rec, color);
+  SDL_FillSurfaceRect(p_surf, &rec, color);
 }
 
 // blit whole source surtace to destination surface
@@ -345,7 +345,7 @@ void surface::blend(tpos sx, tpos sy, tpos dx, tpos dy, tcolor color, BLEND_OP o
 {
   // Lock the surface
   if(SDL_MUSTLOCK(p_surf) ) {
-    if(SDL_LockSurface(p_surf) < 0 ) {
+    if(!SDL_LockSurface(p_surf) ) {
       berror("Can't lock surface: %s\n", SDL_GetError());      
     }
   }
@@ -412,14 +412,14 @@ void surface::scale(class surface *p_src, tpos src_x, tpos src_y,
 
   // Lock the surface
   if(SDL_MUSTLOCK(p_src_surf) ) {
-    if(SDL_LockSurface(p_src_surf) < 0 ) {
+    if(!SDL_LockSurface(p_src_surf) ) {
       berror("Can't lock surface: %s\n", SDL_GetError());      
     }
   }
 
   // Lock the surface
   if(SDL_MUSTLOCK(p_surf) ) {
-    if(SDL_LockSurface(p_surf) < 0 ) {
+    if(!SDL_LockSurface(p_surf) ) {
       berror("Can't lock surface: %s\n", SDL_GetError());      
     }
   }
@@ -873,7 +873,7 @@ void sprite_store::sprite_delete(spr_handle handle, int num)
 void graph_2d::screen_create(int flag, int width, int height, int bpp, int fullscreen)
 {
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
-  if(SDL_InitSubSystem(SDL_INIT_VIDEO) < 0) {
+  if(!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
     fprintf(stderr, "unable to init SDL: %s", SDL_GetError());
     exit(0);
   }
@@ -896,27 +896,25 @@ bool graph_2d::screen_regenerate(void)
 
   Uint32 win_flags = 0;
   if(graphics_fullscreen)
-    win_flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    win_flags |= SDL_WINDOW_FULLSCREEN;
 
   /* Window display size: 1024x768 in windowed mode; fullscreen uses desktop size. */
   int create_w = graphics_fullscreen ? graphics_width  : 1024;
   int create_h = graphics_fullscreen ? graphics_height : 768;
 
-  sdl_window = SDL_CreateWindow("Berusky",
-                                SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_UNDEFINED,
-                                create_w, create_h, win_flags);
+  sdl_window = CompatCreateWindow("Berusky", create_w, create_h, 0, win_flags);
   if(!sdl_window) {
     fprintf(stderr, "Unable to create window: %s\n", SDL_GetError());
     exit(0);
   }
 
-  sdl_renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_SOFTWARE);
+  sdl_renderer = CompatCreateRenderer(sdl_window);
   if(!sdl_renderer) {
     fprintf(stderr, "Unable to create renderer: %s\n", SDL_GetError());
     exit(0);
   }
   sdl_texture = SDL_CreateTexture(sdl_renderer,
-                                  SDL_PIXELFORMAT_RGB888,
+                                  SDL_PIXELFORMAT_XRGB8888,
                                   SDL_TEXTUREACCESS_STREAMING,
                                   graphics_width, graphics_height);
   if(!sdl_texture) {
@@ -925,8 +923,7 @@ bool graph_2d::screen_regenerate(void)
   }
 
   // Software shadow surface — all game blitting targets this
-  SDL_Surface *p_shadow = SDL_CreateRGBSurface(0, graphics_width, graphics_height, 32,
-                                               0x00FF0000, 0x0000FF00, 0x000000FF, 0);
+  SDL_Surface *p_shadow = SDL_CreateSurface(graphics_width, graphics_height, SDL_PIXELFORMAT_XRGB8888);
   if(!p_shadow) {
     fprintf(stderr, "Unable to create shadow surface: %s\n", SDL_GetError());
     exit(0);
@@ -1011,7 +1008,7 @@ void graph_2d::fullscreen_toggle(void)
 {
   graphics_fullscreen = !graphics_fullscreen;
   if(sdl_window) {
-    SDL_SetWindowFullscreen(sdl_window, graphics_fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    SDL_SetWindowFullscreen(sdl_window, graphics_fullscreen != 0);
     if(!graphics_fullscreen)
       SDL_SetWindowPosition(sdl_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
   }

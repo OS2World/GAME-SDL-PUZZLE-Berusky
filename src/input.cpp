@@ -156,7 +156,7 @@ bool key_to_ascii(int key, char *p_char)
 // -------------------------------------------------------------------------
 bool input::key_status(int sdl_key)
 {
-  const Uint8 *keystate = SDL_GetKeyboardState(NULL);
+  const bool *keystate = SDL_GetKeyboardState(NULL);
   return(keystate[sdl_key]);
 }
 
@@ -252,15 +252,15 @@ void input::key_input(KEYTYPE key, KEYMOD modification, bool pressed)
 
   SDL_Keymod mod = SDL_GetModState();
 
-  bool shift = mod&KMOD_SHIFT;
-  bool ctrl = mod&KMOD_CTRL;
+  bool shift = mod&SDL_KMOD_SHIFT;
+  bool ctrl = mod&SDL_KMOD_CTRL;
 
   int          numkeys;
-  const Uint8 *keystate = SDL_GetKeyboardState(&numkeys);
+  const bool *keystate = SDL_GetKeyboardState(&numkeys);
 
   // Update all key events regard to current keyboard state
   for(i = 0; i < keynum; i++, p_key++) {
-    SDL_Scancode sc = SDL_GetScancodeFromKey(p_key->key);
+    SDL_Scancode sc = SDL_GetScancodeFromKey(p_key->key, NULL);
     if(sc != SDL_SCANCODE_UNKNOWN && sc < numkeys &&
        keystate[sc] && ctrl == p_key->ctrl && shift == p_key->shift) {
       p_key->flag = p_key->flag|KEY_PRESSED;
@@ -290,25 +290,25 @@ void input::events_loop(LEVEL_EVENT_QUEUE *p_queue)
 
   while(ret) {
     switch (event.type) {
-      case SDL_KEYDOWN:
-        if(event.key.keysym.sym == SDLK_RETURN &&
-           (event.key.keysym.mod & KMOD_ALT)) {
+      case SDL_EVENT_KEY_DOWN:
+        if(event.key.key == SDLK_RETURN &&
+           (event.key.mod & SDL_KMOD_ALT)) {
           p_grf->fullscreen_toggle();
           break;
         }
-        key_input(event.key.keysym.sym, (KEYMOD)event.key.keysym.mod, TRUE);
+        key_input(event.key.key, (KEYMOD)event.key.mod, TRUE);
         break;
-      case SDL_KEYUP:
-        key_input(event.key.keysym.sym, (KEYMOD)event.key.keysym.mod, FALSE);
+      case SDL_EVENT_KEY_UP:
+        key_input(event.key.key, (KEYMOD)event.key.mod, FALSE);
         break;
-      case SDL_MOUSEMOTION:
+      case SDL_EVENT_MOUSE_MOTION:
         {
           int lx, ly;
           p_grf->window_to_logical(event.motion.x, event.motion.y, &lx, &ly);
           bool pressed = FALSE;
           int  i;
           for(i = 0; i < MOUSE_BUTTONS; i++) {
-            bool state = event.motion.state&SDL_BUTTON(i);
+            bool state = event.motion.state&SDL_BUTTON_MASK(i);
             if(state) {
               mouse_input((tpos)lx, (tpos)ly, BUTTON_DOWN, i);
               pressed = TRUE;
@@ -319,28 +319,27 @@ void input::events_loop(LEVEL_EVENT_QUEUE *p_queue)
           }
         }
         break;
-      case SDL_MOUSEBUTTONDOWN:
+      case SDL_EVENT_MOUSE_BUTTON_DOWN:
         {
           int lx, ly;
           p_grf->window_to_logical(event.button.x, event.button.y, &lx, &ly);
           mouse_input((tpos)lx, (tpos)ly, BUTTON_DOWN, event.button.button);
         }
         break;
-      case SDL_MOUSEBUTTONUP:
+      case SDL_EVENT_MOUSE_BUTTON_UP:
         {
           int lx, ly;
           p_grf->window_to_logical(event.button.x, event.button.y, &lx, &ly);
           mouse_input((tpos)lx, (tpos)ly, BUTTON_UP, event.button.button);
         }
         break;
-      case SDL_WINDOWEVENT:
-        if(event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
+      case SDL_EVENT_WINDOW_FOCUS_GAINED:
           bprintf("App activated\n");
-        } else if(event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
-          bprintf("App iconified\n");
-        }
         break;
-      case SDL_QUIT:        
+      case SDL_EVENT_WINDOW_FOCUS_LOST:
+          bprintf("App iconified\n");
+        break;
+      case SDL_EVENT_QUIT:        
         p_queue->add(LEVEL_EVENT(GC_MENU_QUIT));
         p_queue->commit();
         return;
@@ -381,7 +380,7 @@ void input::mouse_input(tpos mx, tpos my, MOUSE_BUTTON_STATE state, int button)
 
   /* Process all events */
   if(!mevents.is_empty()) {  
-    const Uint8 *p_keystate = SDL_GetKeyboardState(NULL);
+    const bool *p_keystate = SDL_GetKeyboardState(NULL);
   
     MOUSE_EVENT *p_ev = reinterpret_cast<MOUSE_EVENT *>(mevents.list_get_first());
     while(p_ev) {
@@ -408,7 +407,7 @@ void input::mouse_input(tpos mx, tpos my, MOUSE_BUTTON_STATE state, int button)
       }
     
       if(p_ev->flag&MEVENT_KEY) {
-        SDL_Scancode sc = SDL_GetScancodeFromKey((SDL_Keycode)p_ev->mstate.key);
+        SDL_Scancode sc = SDL_GetScancodeFromKey((SDL_Keycode)p_ev->mstate.key, NULL);
         cond_key = p_ev->mstate.key && sc != SDL_SCANCODE_UNKNOWN && p_keystate[sc];
       }
           
@@ -499,7 +498,7 @@ void input::block(bool state)
 
 void input::key_repeat(bool state)
 {
-  (void)state; // SDL2 handles key repeat automatically via SDL_KEYDOWN events
+  (void)state; // SDL2 handles key repeat automatically via SDL_EVENT_KEY_DOWN events
 }
 
 void input::events_wait(bool state)

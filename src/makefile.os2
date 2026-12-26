@@ -1,8 +1,9 @@
 SHELL=sh
 CXX=g++
+SDL3DIR ?= ../../../LIBs/LIB-SDL3
 CXXFLAGS=-O2 -Wall -I. -D__OS2__ -DPACKAGE_DATA_DIR=\".\" \
-         $(shell sdl2-config --cflags)
-LDFLAGS=-Zomf -Zhigh-mem -Zmap $(shell sdl2-config --libs) -lSDL2_image
+         -mstackrealign -I$(SDL3DIR)/sdl3/include -I$(SDL3DIR)/addons/image/include
+LDFLAGS=-Zomf -Zhigh-mem -Zmap $(SDL3DIR)/addons/out/sdl3img.a $(SDL3DIR)/package/out/sdl3.a
 
 TARGET=berusky.exe
 
@@ -13,6 +14,11 @@ SRC=2d_graph.cpp animation.cpp berusky.cpp berusky_gui.cpp \
     profile.cpp utils.cpp
 
 OBJ=$(SRC:.cpp=.o)
+
+all: $(TARGET) dlls
+
+dlls:
+	cp $(SDL3DIR)/sdl3.dll $(SDL3DIR)/addons/sdl3img.dll ..
 
 $(TARGET): $(OBJ) berusky.def
 	$(CXX) $(OBJ) -o $(TARGET) $(LDFLAGS) berusky.def

@@ -25,6 +25,7 @@
  *
  */
 
+#include <stddef.h>
 #include "portability.h"
 
 #ifdef LINUX

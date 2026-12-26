@@ -101,7 +101,7 @@
   #define  K_BRACKET_R SDLK_RIGHTBRACKET
   
   #define  K_SEMICOL   SDLK_SEMICOLON
-  #define  K_QUOTE     SDLK_QUOTE
+  #define  K_QUOTE     SDLK_APOSTROPHE
   #define  K_TILDA     
   #define  K_BACKSLASH SDLK_BACKSLASH
   #define  K_COMMA     SDLK_COMMA
@@ -173,32 +173,32 @@
 #define  KP_8      SDLK_KP8
 #define  KP_9      SDLK_KP9
 
-#define  K_A       SDLK_a
-#define  K_B       SDLK_b
-#define  K_C       SDLK_c
-#define  K_D       SDLK_d
-#define  K_E       SDLK_e
-#define  K_F       SDLK_f
-#define  K_G       SDLK_g
-#define  K_H       SDLK_h
-#define  K_I       SDLK_i
-#define  K_J       SDLK_j
-#define  K_K       SDLK_k
-#define  K_L       SDLK_l
-#define  K_M       SDLK_m
-#define  K_N       SDLK_n
-#define  K_O       SDLK_o
-#define  K_P       SDLK_p
-#define  K_Q       SDLK_q
-#define  K_R       SDLK_r
-#define  K_S       SDLK_s
-#define  K_T       SDLK_t
-#define  K_U       SDLK_u
-#define  K_V       SDLK_v
-#define  K_W       SDLK_w
-#define  K_X       SDLK_x
-#define  K_Y       SDLK_y
-#define  K_Z       SDLK_z
+#define  K_A       SDLK_A
+#define  K_B       SDLK_B
+#define  K_C       SDLK_C
+#define  K_D       SDLK_D
+#define  K_E       SDLK_E
+#define  K_F       SDLK_F
+#define  K_G       SDLK_G
+#define  K_H       SDLK_H
+#define  K_I       SDLK_I
+#define  K_J       SDLK_J
+#define  K_K       SDLK_K
+#define  K_L       SDLK_L
+#define  K_M       SDLK_M
+#define  K_N       SDLK_N
+#define  K_O       SDLK_O
+#define  K_P       SDLK_P
+#define  K_Q       SDLK_Q
+#define  K_R       SDLK_R
+#define  K_S       SDLK_S
+#define  K_T       SDLK_T
+#define  K_U       SDLK_U
+#define  K_V       SDLK_V
+#define  K_W       SDLK_W
+#define  K_X       SDLK_X
+#define  K_Y       SDLK_Y
+#define  K_Z       SDLK_Z
 
 #define  K_MINUS   SDLK_MINUS
 #define  K_PLUS    SDLK_PLUS
@@ -210,7 +210,7 @@
 #define  K_ENTER      SDLK_RETURN
 
 #define  K_SEMICOL    SDLK_SEMICOLON
-#define  K_QUOTE      SDLK_QUOTE
+#define  K_QUOTE      SDLK_APOSTROPHE
 #define  K_TILDA     
 #define  K_BACKSLASH  SDLK_BACKSLASH
 #define  K_COMMA      SDLK_COMMA
@@ -230,8 +230,8 @@
 #define  K_INSERT     SDLK_INSERT
 #define  K_DEL        SDLK_DELETE
 
-#define  K_SHIFT_MASK KMOD_SHIFT
-#define  K_CTRL_MASK  KMOD_CTRL
+#define  K_SHIFT_MASK SDL_KMOD_SHIFT
+#define  K_CTRL_MASK  SDL_KMOD_CTRL
 
 typedef  SDL_Keycode  KEYTYPE;
 typedef  SDL_Keymod   KEYMOD;

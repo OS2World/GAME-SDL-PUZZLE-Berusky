@@ -40,6 +40,7 @@
 #ifndef  __2D_GRAPH_H__
 #define  __2D_GRAPH_H__
 
+#include "sdl3_render_compat.h"
 #include <assert.h>
 #include <limits.h>
 #include <stdio.h>
@@ -50,11 +51,15 @@
 #include "portability.h"
 
 #ifdef LINUX
-#include <SDL2/SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
 #endif
 
 #ifdef WINDOWS
-#include "SDL.h"
+#include <SDL3/SDL.h>
 #endif
 
 #include "ini.h"
@@ -190,12 +195,12 @@ public:
 
   tcolor color_map(Uint8 r, Uint8 g, Uint8 b)
   {    
-    return(SDL_MapRGB(p_surf->format, r, g, b));
+    return(SDL_MapSurfaceRGB(p_surf, r, g, b));
   }
 
   void color_unmap(tcolor color, Uint8 *r, Uint8 *g, Uint8 *b)
   {    
-    SDL_GetRGB(color, p_surf->format, r, g, b);    
+    SDL_GetRGB(color, SDL_GetPixelFormatDetails(p_surf->format), SDL_GetSurfacePalette(p_surf), r, g, b);    
   }
   
   bool is_loaded(void)
@@ -654,7 +659,7 @@ public:
   {
     if(!sdl_renderer) { *lx = wx; *ly = wy; return; }
     int out_w, out_h;
-    SDL_GetRendererOutputSize(sdl_renderer, &out_w, &out_h);
+    SDL_GetCurrentRenderOutputSize(sdl_renderer, &out_w, &out_h);
     float scale_x = (float)out_w / graphics_width;
     float scale_y = (float)out_h / graphics_height;
     float scale   = (scale_x < scale_y) ? scale_x : scale_y;
@@ -754,7 +759,7 @@ public:
       SDL_RenderClear(sdl_renderer);
       {
         int out_w, out_h;
-        SDL_GetRendererOutputSize(sdl_renderer, &out_w, &out_h);
+        SDL_GetCurrentRenderOutputSize(sdl_renderer, &out_w, &out_h);
         float sx = (float)out_w / graphics_width;
         float sy = (float)out_h / graphics_height;
         float sc = (sx < sy) ? sx : sy;
@@ -763,7 +768,7 @@ public:
         dst.h = (int)(graphics_height * sc);
         dst.x = (out_w - dst.w) / 2;
         dst.y = (out_h - dst.h) / 2;
-        SDL_RenderCopy(sdl_renderer, sdl_texture, NULL, &dst);
+        CompatRenderCopy(sdl_renderer, sdl_texture, NULL, &dst);
       }
       SDL_RenderPresent(sdl_renderer);
       rect_whole = FALSE;
